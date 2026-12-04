@@ -7,6 +7,7 @@ import com.moulberry.axiom.world_modification.BlockOrBiomeBuffer;
 import com.moulberry.axiom.world_modification.Dispatcher;
 import com.moulberry.axiom.world_modification.HistoryBuffer;
 import com.moulberry.axiom.world_modification.HistoryEntry;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -96,8 +97,17 @@ public final class TickSpreadTracker {
     private static long capturedPos;
     private static BlockState capturedOldState;
 
+    /** Sentinel owner for stroke tick packets queued before {@link #beginTracking} binds the entry. */
+    private static final Object UNATTACHED = new Object();
+
     /** One deferred {@link AxiomServerboundTickBlocks} waiting for the dispatch queue to drain. */
-    private record Deferred(AxiomServerboundTickBlocks packet, boolean singleplayer, long enqueuedTick) {
+    private record Deferred(
+        AxiomServerboundTickBlocks packet,
+        ClientLevel level,
+        Object owner,
+        boolean singleplayer,
+        long enqueuedTick
+    ) {
     }
 
     private static final List<Deferred> deferredPackets = new ArrayList<>();
@@ -121,6 +131,12 @@ public final class TickSpreadTracker {
         if (!(forwardsBuffer instanceof BlockBuffer forwards)
             || !(entry.backwards() instanceof BlockBuffer)) {
             return;
+        }
+        for (int i = 0; i < deferredPackets.size(); i++) {
+            Deferred d = deferredPackets.get(i);
+            if (d.owner() == UNATTACHED && d.level() == level && d.enqueuedTick() == clientTicks) {
+                deferredPackets.set(i, new Deferred(d.packet(), d.level(), entry, d.singleplayer(), d.enqueuedTick()));
+            }
         }
         Session session = new Session(entry, level);
         forwards.forEach((x, y, z, state) -> {
@@ -151,6 +167,7 @@ public final class TickSpreadTracker {
         }
         HistoryEntry<?> undone = historyEntryUndoneByLastUndo();
         if (undone == session.entry) {
+            deferredPackets.removeIf(d -> d.owner() == session.entry);
             Minecraft minecraft = Minecraft.getInstance();
             ClientLevel level = minecraft.level;
             if (level != null && level == session.level
@@ -254,11 +271,16 @@ public final class TickSpreadTracker {
      * ticks exactly the stroke + 1-block shell instead of a huge bounding box.
      */
     public static void enqueueTickPackets(ResourceKey<Level> world, PositionSet positions) {
+        enqueueInternal(world, positions, UNATTACHED);
+    }
+
+    private static void enqueueInternal(ResourceKey<Level> world, PositionSet positions, Object owner) {
         if (world == null || positions == null || positions.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.getConnection() == null) {
+        ClientLevel level = minecraft.level;
+        if (minecraft.getConnection() == null || level == null || level.dimension() != world) {
             return;
         }
         if (positions.count() > MAX_POSITIONS_PER_PACKET) {
@@ -267,20 +289,24 @@ public final class TickSpreadTracker {
             return;
         }
         deferredPackets.add(new Deferred(new AxiomServerboundTickBlocks(world, positions),
-            minecraft.hasSingleplayerServer(), clientTicks));
+            level, owner, minecraft.hasSingleplayerServer(), clientTicks));
     }
 
     private static void flushDeferredPackets(Minecraft minecraft) {
         if (deferredPackets.isEmpty()) {
             return;
         }
-        if (minecraft.getConnection() == null) {
+        ClientLevel currentLevel = minecraft.level;
+        if (minecraft.getConnection() == null || currentLevel == null) {
             deferredPackets.clear();
             return;
         }
         boolean queueEmpty = isDispatchQueueEmpty();
         List<Deferred> remaining = new ArrayList<>(deferredPackets.size());
         for (Deferred deferred : deferredPackets) {
+            if (deferred.level() != currentLevel) {
+                continue;
+            }
             int barrier = deferred.singleplayer ? SINGLEPLAYER_BARRIER_TICKS : MIN_BARRIER_TICKS;
             if (dispatchQueueReflectionBroken) {
                 barrier = FALLBACK_BARRIER_TICKS;
@@ -325,19 +351,21 @@ public final class TickSpreadTracker {
      */
     private static void enqueueBoundaryTick(Session session, ClientLevel level) {
         PositionSet shell = new PositionSet();
-        for (long packed : session.zone) {
+        LongIterator it = session.zone.iterator();
+        while (it.hasNext()) {
+            long packed = it.nextLong();
             for (Direction direction : DIRECTIONS) {
                 long neighbor = BlockPos.offset(packed, direction);
                 if (!session.zone.contains(neighbor)) {
                     shell.add(BlockPos.getX(neighbor), BlockPos.getY(neighbor), BlockPos.getZ(neighbor));
                     if (shell.count() >= MAX_POSITIONS_PER_PACKET) {
-                        enqueueTickPackets(level.dimension(), shell);
+                        enqueueInternal(level.dimension(), shell, null);
                         shell = new PositionSet();
                     }
                 }
             }
         }
-        enqueueTickPackets(level.dimension(), shell);
+        enqueueInternal(level.dimension(), shell, null);
     }
 
     // ---- reflection into Dispatcher ----
