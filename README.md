@@ -94,6 +94,11 @@ Mod version, author and links live in `mod.properties`; `fabric.mod.json` is gen
 
 Releases are uploaded from `publish/`: `./gradlew publishMods` is a dry run by default, `-Prelease` uploads to CurseForge and Modrinth, and `-PmcVersion=<mc>` publishes a single jar instead of the whole matrix. See the header of `publish/build.gradle.kts` for details.
 
+## Credits
+
+- **[Vivegass](https://github.com/Vivegass)** — author and maintainer.
+- **[Spagles](https://github.com/Spagles)** — fixed pending tick packets surviving undo and world changes, neighbour predicates during shape updates and the pre-1.21.2 build height ([PR #1](https://github.com/Vivegass/axiom-utilities/pull/1)).
+
 ## License
 
 [MIT](LICENSE). Axiom itself is a separate, proprietary mod by Moulberry and is not included.

@@ -55,6 +55,7 @@ tasks {
             "mod_version" to sc.properties["mod.version"],
             "mod_name" to sc.properties["mod.name"],
             "mod_author" to sc.properties["mod.author"],
+            "mod_contributor" to sc.properties["mod.contributor"],
             "mod_homepage" to sc.properties["mod.homepage"],
             "mod_sources" to sc.properties["mod.sources"],
             "mod_issues" to sc.properties["mod.issues"],

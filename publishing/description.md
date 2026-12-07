@@ -42,3 +42,8 @@ Axiom Utilities hooks into Axiom's internals, so each release targets a specific
 ## Source & issues
 
 Open source under the MIT license: [github.com/Vivegass/axiom-utilities](https://github.com/Vivegass/axiom-utilities). Bug reports and ideas are welcome in the [issue tracker](https://github.com/Vivegass/axiom-utilities/issues).
+
+## Credits
+
+- [Vivegass](https://github.com/Vivegass) — author and maintainer.
+- [Spagles](https://github.com/Spagles) — block update fixes in [PR #1](https://github.com/Vivegass/axiom-utilities/pull/1).

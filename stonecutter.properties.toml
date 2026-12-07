@@ -8,6 +8,8 @@ mod.artifact = "axiom-utilities"
 mod.name = "Axiom Utilities"
 mod.version = "1.1.1"
 mod.author = "Vivegass"
+# Contributor credited in fabric.mod.json next to the author (Spagles: PR #1 fixes).
+mod.contributor = "Spagles"
 mod.homepage = "https://modrinth.com/mod/axiom-utilities"
 mod.sources = "https://github.com/Vivegass/axiom-utilities"
 mod.issues = "https://github.com/Vivegass/axiom-utilities/issues"

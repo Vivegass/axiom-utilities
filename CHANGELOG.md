@@ -2,7 +2,7 @@
 
 ## 1.1.1
 
-Bug fixes for the automatic block updates feature (thanks Spagles).
+Bug fixes for the automatic block updates feature — all contributed by [@Spagles](https://github.com/Spagles) in [PR #1](https://github.com/Vivegass/axiom-utilities/pull/1). Thank you!
 
 - **Tick packets are cancelled on undo and world changes**: queued *Tick blocks* packets no longer fire after `Ctrl+Z` or after leaving a world, so the server no longer re-floods an already reverted area.
 - **Correct neighbour predicates during shape updates**: automatic block updates now read the blocks placed by the same stroke instead of the pre-stroke world, so waterlogged blocks, concrete powder, coral and similar react correctly.
