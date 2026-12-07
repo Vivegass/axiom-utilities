@@ -6,7 +6,7 @@ mod.id = "axiom_utilities"
 # Jar/file name stem (fabric.mod.json `id` keeps the underscore form above).
 mod.artifact = "axiom-utilities"
 mod.name = "Axiom Utilities"
-mod.version = "1.1.0"
+mod.version = "1.1.1"
 mod.author = "Vivegass"
 mod.homepage = "https://modrinth.com/mod/axiom-utilities"
 mod.sources = "https://github.com/Vivegass/axiom-utilities"

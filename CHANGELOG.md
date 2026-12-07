@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+Bug fixes for the automatic block updates feature (thanks Spagles).
+
+- **Tick packets are cancelled on undo and world changes**: queued *Tick blocks* packets no longer fire after `Ctrl+Z` or after leaving a world, so the server no longer re-floods an already reverted area.
+- **Correct neighbour predicates during shape updates**: automatic block updates now read the blocks placed by the same stroke instead of the pre-stroke world, so waterlogged blocks, concrete powder, coral and similar react correctly.
+- **Pre-1.21.2 build height bound fixed** (1.20.1 / 1.21.1): the topmost build layer now receives automatic updates.
+- **Update cascades are deduplicated** and skip tick position tracking entirely when *Tick blocks* is off.
+
 ## 1.1.0
 
 New Utilities features, and builds for eight Minecraft versions.
