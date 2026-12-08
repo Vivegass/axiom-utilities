@@ -6,7 +6,7 @@ mod.id = "axiom_utilities"
 # Jar/file name stem (fabric.mod.json `id` keeps the underscore form above).
 mod.artifact = "axiom-utilities"
 mod.name = "Axiom Utilities"
-mod.version = "1.1.1"
+mod.version = "1.1.2"
 mod.author = "Vivegass"
 # Contributor credited in fabric.mod.json next to the author (Spagles: PR #1 fixes).
 mod.contributor = "Spagles"
@@ -16,7 +16,7 @@ mod.issues = "https://github.com/Vivegass/axiom-utilities/issues"
 mod.description = "Unofficial quality-of-life addon for the Axiom editor: offset target point for every tool, painting into the air next to blocks, global presets (brush + placement + mask + block) and a block pipette."
 
 deps.fabric_loader = "0.20.1"
-deps.axiom = ">=6.1.5 <6.2"
+deps.axiom = ">=6.1.5 <6.3"
 # Fabric Loom version applied by loom-back-compat to every node
 # (remap variant for 1.20.1-1.21.11, plain variant for 26.1+).
 loomx.loom_version = "1.19.7"

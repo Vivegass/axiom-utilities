@@ -100,7 +100,8 @@ public final class GlobalPresets {
             CompoundTag tag = this.hasTool()
                 ? NbtCompat.compoundOrEmpty(this.data, "Tool")
                 : NbtCompat.compoundOrEmpty(this.data, "Placement");
-            return findTool(NbtCompat.stringOr(tag, "Id", ""), NbtCompat.stringOr(tag, "Class", ""));
+            return findTool(NbtCompat.stringOr(tag, "Id", ""), NbtCompat.stringOr(tag, "Class", ""),
+                NbtCompat.stringOr(tag, "Name", ""));
         }
 
         /** Block shown on the preset's tile: first block of the brush, otherwise the saved active block. */
@@ -275,9 +276,16 @@ public final class GlobalPresets {
 
     private static CompoundTag toolIdentity(Tool tool) {
         CompoundTag tag = new CompoundTag();
-        tag.putString("Id", tool.keybindId());
+        // Custom tools from third-party addons may return a null keybindId (or name):
+        // CompoundTag.putString would throw an NPE, so a null Id is simply not written and
+        // findTool falls back to Class/Name matching instead.
+        String id = tool.keybindId();
+        if (id != null) {
+            tag.putString("Id", id);
+        }
         tag.putString("Class", tool.getClass().getName());
-        tag.putString("Name", tool.name());
+        String name = tool.name();
+        tag.putString("Name", name != null ? name : "?");
         return tag;
     }
 
@@ -290,7 +298,8 @@ public final class GlobalPresets {
 
         if (parts.tool() && preset.hasTool()) {
             CompoundTag toolTag = NbtCompat.compoundOrEmpty(data, "Tool");
-            Tool tool = findTool(NbtCompat.stringOr(toolTag, "Id", ""), NbtCompat.stringOr(toolTag, "Class", ""));
+            Tool tool = findTool(NbtCompat.stringOr(toolTag, "Id", ""), NbtCompat.stringOr(toolTag, "Class", ""),
+                NbtCompat.stringOr(toolTag, "Name", ""));
             if (tool == null) {
                 warnings.append("Tool '").append(NbtCompat.stringOr(toolTag, "Name", "?")).append("' not found. ");
             } else {
@@ -306,7 +315,8 @@ public final class GlobalPresets {
                 ? NbtCompat.compoundOrEmpty(data, "Placement")
                 : NbtCompat.compoundOrEmpty(NbtCompat.compoundOrEmpty(data, "Tool"), "Addon");
             CompoundTag identity = data.contains("Placement") ? placement : NbtCompat.compoundOrEmpty(data, "Tool");
-            Tool tool = findTool(NbtCompat.stringOr(identity, "Id", ""), NbtCompat.stringOr(identity, "Class", ""));
+            Tool tool = findTool(NbtCompat.stringOr(identity, "Id", ""), NbtCompat.stringOr(identity, "Class", ""),
+                NbtCompat.stringOr(identity, "Name", ""));
             if (tool != null) {
                 PlacementOptions.loadAddonSettings(tool, placement);
             }
@@ -365,14 +375,36 @@ public final class GlobalPresets {
     // ---------------------------------------------------------------- helpers
 
     static Tool findTool(String id, String className) {
-        for (Tool tool : ToolManager.getTools()) {
-            if (tool.getClass().getName().equals(className)) {
-                return tool;
+        return findTool(id, className, null);
+    }
+
+    /**
+     * Finds a tool by Class, then by Id, then by Name. Empty or missing identifiers are ignored
+     * (custom addon tools can have a {@code null} {@code keybindId()}, which is saved as an absent
+     * {@code Id} tag), and every comparison is null-safe on the tool's side, so a misbehaving
+     * third-party tool can never crash preset loading with an NPE.
+     */
+    static Tool findTool(String id, String className, String name) {
+        if (className != null && !className.isEmpty()) {
+            for (Tool tool : ToolManager.getTools()) {
+                if (className.equals(tool.getClass().getName())) {
+                    return tool;
+                }
             }
         }
-        for (Tool tool : ToolManager.getTools()) {
-            if (!id.isEmpty() && tool.keybindId().equals(id)) {
-                return tool;
+        if (id != null && !id.isEmpty()) {
+            for (Tool tool : ToolManager.getTools()) {
+                if (id.equals(tool.keybindId())) {
+                    return tool;
+                }
+            }
+        }
+        if (name != null && !name.isEmpty()) {
+            for (Tool tool : ToolManager.getTools()) {
+                String toolName = tool.name();
+                if (toolName != null && toolName.equals(name)) {
+                    return tool;
+                }
             }
         }
         return null;

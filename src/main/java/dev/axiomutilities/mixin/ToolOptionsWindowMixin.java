@@ -30,6 +30,7 @@ public abstract class ToolOptionsWindowMixin {
         at = @At(
             value = "INVOKE",
             target = "Lcom/moulberry/axiom/tools/Tool;displayImguiOptions()V",
+            ordinal = 0,
             shift = At.Shift.AFTER,
             remap = false
         ),

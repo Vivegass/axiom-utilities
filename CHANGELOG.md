@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2
+
+Compatibility hardening, found in a cross-audit against the [AxiomWorldEditGui](https://github.com/Vivegass/AxiomWorldEditGui) addon and verified against the Axiom 6.1.5 / 6.2.0 bytecode. Same jars run on Axiom 6.1.5 and 6.2.0.
+
+- **Tick spread tracking (`TickSpreadTracker`)**: a tracking session is now valid only while its history entry is the *topmost* entry of Axiom's `Dispatcher.history`. If another mod inserts entries into the history buffer directly (bypassing `Dispatcher.push`), the session is closed cleanly instead of recording server-verified block updates into a buried entry — no more corrupted undo/redo of the entries above it. Undo handling is fixed as well: an `undo` that exits early (no permission, nothing to undo, a different entry reverted) can no longer silently drop or misrestore the session.
+- **Global presets (`GlobalPresets`)**: tools from third-party addons may return a `null` `keybindId()`/`name()`; saving such a preset no longer throws a `NullPointerException` inside `CompoundTag.putString`. The `Id` tag is simply omitted, and preset lookup matches by Class first, then Id, then Name — with every comparison null-safe on the tool's side.
+- **Tool Options (`ToolOptionsWindowMixin`)**: the *Utilities* section injection is pinned to the first `Tool.displayImguiOptions()` call (`ordinal = 0`), so a future Axiom version rendering tool options twice per frame can no longer duplicate the section (and its ImGui ids).
+- **Block pipette (`WorldRenderHookMixin`)**: while picking, the active tool's own cursor preview is suppressed, so the pipette no longer draws a double outline on top of the tool preview — the pipette outline is now the single authoritative overlay.
+
 ## 1.1.1
 
 Bug fixes for the automatic block updates feature — all contributed by [@Spagles](https://github.com/Spagles) in [PR #1](https://github.com/Vivegass/axiom-utilities/pull/1). Thank you!
@@ -8,6 +17,7 @@ Bug fixes for the automatic block updates feature — all contributed by [@Spagl
 - **Correct neighbour predicates during shape updates**: automatic block updates now read the blocks placed by the same stroke instead of the pre-stroke world, so waterlogged blocks, concrete powder, coral and similar react correctly.
 - **Pre-1.21.2 build height bound fixed** (1.20.1 / 1.21.1): the topmost build layer now receives automatic updates.
 - **Update cascades are deduplicated** and skip tick position tracking entirely when *Tick blocks* is off.
+- **Axiom 6.2.0 support**: the Axiom dependency is widened to `>=6.1.5 <6.3`. All mixins and reflective hooks were audited against the Axiom 6.2.0 bytecode — no signature changes were required, so the same jars run on Axiom 6.1.5 and 6.2.0.
 
 ## 1.1.0
 

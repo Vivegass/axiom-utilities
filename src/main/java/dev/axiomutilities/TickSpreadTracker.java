@@ -42,7 +42,11 @@ import java.util.List;
  *       whole waterfall, and Redo restores the final picture.</li>
  * </ol>
  * The session ends on the next {@code Dispatcher.push}, on {@code Dispatcher.undo}, on a world
- * change, after the idle timeout or once the safety limit is reached.
+ * change, after the idle timeout, once the safety limit is reached - or as soon as its entry is
+ * no longer the topmost entry of {@code Dispatcher.history}. A third-party mod that inserts an
+ * entry into the {@link HistoryBuffer} directly (bypassing {@code Dispatcher.push}) buries the
+ * tracked entry; from that moment on, recording server updates into it would corrupt the
+ * undo/redo of the entries above it, so the session is closed cleanly instead.
  *
  * <h2>Order guarantee for the tick packet</h2>
  * {@code Dispatcher.push} may still be queueing {@code AxiomServerboundSetBuffer} packets after it
@@ -132,13 +136,20 @@ public final class TickSpreadTracker {
             || !(entry.backwards() instanceof BlockBuffer)) {
             return;
         }
+        Session session = new Session(entry, level);
+        if (!isHistoryTop(session)) {
+            // The push never landed on top of the history stack (permission-denied push, or a
+            // foreign HistoryBuffer write in the same tick): the entry is not the one the next
+            // undo would revert, so tracking - and recording into it - would be wrong from the
+            // very start.
+            return;
+        }
         for (int i = 0; i < deferredPackets.size(); i++) {
             Deferred d = deferredPackets.get(i);
             if (d.owner() == UNATTACHED && d.level() == level && d.enqueuedTick() == clientTicks) {
                 deferredPackets.set(i, new Deferred(d.packet(), d.level(), entry, d.singleplayer(), d.enqueuedTick()));
             }
         }
-        Session session = new Session(entry, level);
         forwards.forEach((x, y, z, state) -> {
             if (session.zone.size() >= MAX_TRACKED_POSITIONS) {
                 return;
@@ -154,7 +165,19 @@ public final class TickSpreadTracker {
 
     /** HEAD of {@code Dispatcher.undo}: stop tracking so late spreads no longer touch the entry. */
     public static void onUndoStart() {
-        pendingUndo = active;
+        Session session = active;
+        if (session == null) {
+            return;
+        }
+        if (!isHistoryTop(session)) {
+            // Our entry is buried somewhere deeper in the stack (a foreign HistoryBuffer write
+            // pushed entries above it): closing cleanly here guarantees that this undo - and any
+            // later one - can never receive server-verified blocks that do not belong to it.
+            active = null;
+            pendingUndo = null;
+            return;
+        }
+        pendingUndo = session;
         active = null;
     }
 
@@ -174,10 +197,14 @@ public final class TickSpreadTracker {
                 && BlockUpdateOptions.isTickBlocksEnabled() && BlockUpdateOptions.serverCanTickBlocks()) {
                 enqueueBoundaryTick(session, level);
             }
-        } else if (undone == null && active == null) {
-            // Nothing was actually undone (permission / nothing to undo): keep tracking.
+        } else if (undone == null && isHistoryTop(session)) {
+            // Nothing was actually undone: Dispatcher.undo exited early (no permission, nothing
+            // to undo, a modifier blocked the top entry or the selection history was undone
+            // instead) and our entry is still the topmost one - keep tracking.
             active = session;
         }
+        // Otherwise the undo reverted a different entry (or our entry can no longer be verified
+        // as the top one): the session stays closed, so the entry is never written into again.
     }
 
     /** TAIL of {@code Dispatcher.tick}: runs once per client tick. */
@@ -185,7 +212,17 @@ public final class TickSpreadTracker {
         clientTicks++;
         Minecraft minecraft = Minecraft.getInstance();
         Session session = active;
-        if (session != null && (minecraft.level != session.level || ++session.idleTicks > IDLE_TIMEOUT_TICKS)) {
+        if (session != null
+            && (minecraft.level != session.level
+                || ++session.idleTicks > IDLE_TIMEOUT_TICKS
+                || !isHistoryTop(session))) {
+            if (minecraft.level == session.level && session.idleTicks <= IDLE_TIMEOUT_TICKS) {
+                // The entry lost its place at the top of the history stack (a foreign mod pushed
+                // a new entry directly into Dispatcher.history): close the session cleanly, so
+                // late server updates can never be recorded into the buried entry.
+                AxiomUtilities.LOG.debug(
+                    "Tick spread tracking stopped: the tracked history entry is no longer the topmost one");
+            }
             active = null;
         }
         flushDeferredPackets(minecraft);
@@ -222,6 +259,12 @@ public final class TickSpreadTracker {
         }
         Session session = active;
         if (session == null || session.overLimit || level != session.level) {
+            return;
+        }
+        if (!isHistoryTop(session)) {
+            // The tracked entry is buried below newer history entries: never record server blocks
+            // into it - undo/redo of the entries above it would replay the wrong world picture.
+            active = null;
             return;
         }
         BlockOrBiomeBuffer forwardsBuffer = session.entry.forwards();
@@ -369,6 +412,32 @@ public final class TickSpreadTracker {
     }
 
     // ---- reflection into Dispatcher ----
+
+    /**
+     * True while {@code session.entry} is the topmost (currently applied) entry of Axiom's history
+     * stack - the entry the next {@code Dispatcher.undo} would revert. {@code HistoryBuffer}
+     * starts with {@code position == -1}, {@code push} appends the entry and then increments
+     * {@code position} (so the just-pushed entry sits at {@code entries.get(position)}), and
+     * {@code undo} reads {@code entries.get(position)} before decrementing it - the same indexing
+     * {@link #historyEntryUndoneByLastUndo} relies on with {@code position + 1}. Only a topmost
+     * entry may receive server-verified block updates: writing into a buried entry would corrupt
+     * the undo/redo of the entries above it.
+     */
+    private static boolean isHistoryTop(Session session) {
+        HistoryBuffer<?> history = axiomHistory();
+        if (history == null) {
+            // Fail closed: without access to the history we cannot verify where the entry sits,
+            // so recording into it is not allowed.
+            return false;
+        }
+        try {
+            int position = history.getPosition();
+            return position >= 0 && position < history.getSize()
+                && history.getHistoryEntry(position) == session.entry;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     /** The entry the last {@code Dispatcher.undo} reverted, or null if nothing was undone. */
     private static HistoryEntry<?> historyEntryUndoneByLastUndo() {
