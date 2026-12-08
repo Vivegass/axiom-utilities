@@ -107,11 +107,8 @@ publishMods {
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
         client = true
         server = false
-        // Axiom on CurseForge is published as "AxiomTool" (project id 911202).
-        requires {
-            slug = "axiomtool"
-            projectId = "911202"
-        }
+        // Axiom on CurseForge is published under the slug "axiomtool" (project id 911202).
+        requires("axiomtool")
     }
     val mrOptions = modrinthOptions {
         projectId = "72svSPXp"
