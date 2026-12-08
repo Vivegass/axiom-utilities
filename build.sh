@@ -9,7 +9,7 @@
 #                                bash build.sh :26.3:build           (single version)
 #                                bash build.sh :1.20.1:buildAndCollect
 #
-# Axiom 6.1.x jars are not redistributable: one per Minecraft version lives in libs/.
+# Axiom 6.1.x-6.2.x jars are not redistributable: one per Minecraft version lives in libs/.
 set -euo pipefail
 cd "$(dirname "$0")"
 

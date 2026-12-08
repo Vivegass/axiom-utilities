@@ -34,7 +34,7 @@ The *Select Block* dialog gets a **Pick from world** button: click it, then clic
 ## Requirements
 
 - Minecraft **26.3**, Fabric Loader 0.16+
-- **Axiom 6.1.x** (required)
+- **Axiom 6.1.x – 6.2.x** (required)
 - Client-side only
 
 Axiom Utilities hooks into Axiom's internals, so each release targets a specific Axiom version line. If a newer Axiom changes something, the game still starts and only the affected feature disappears until an update.

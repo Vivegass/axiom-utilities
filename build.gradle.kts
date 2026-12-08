@@ -23,8 +23,15 @@ dependencies {
 
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 
-    // Axiom is not redistributable: drop the 6.1.x jar for this Minecraft version into libs/.
-    val axiomJar = rootProject.files("libs/Axiom-6.1.5-for-MC${sc.current.version}.jar")
+    // Axiom is not redistributable: drop the Axiom jar for this Minecraft version into libs/
+    // (Axiom-6.1.5-... / Axiom-6.2.0-...). When several Axiom versions are present, the newest
+    // one wins (lexicographic order works while the supported range stays within 6.1.x-6.2.x),
+    // so dropping a 6.2.0 jar next to 6.1.5 builds against 6.2.0.
+    val axiomFile = rootProject.fileTree("libs") {
+        include("Axiom-6.*-for-MC${sc.current.version}.jar")
+    }.files.maxByOrNull { it.name }
+        ?: rootProject.file("libs/Axiom-6.1.5-for-MC${sc.current.version}.jar")
+    val axiomJar = rootProject.files(axiomFile)
     if (sc.current.parsed > "26") {
         // 26.x: Axiom and vanilla are unobfuscated, no remapping involved.
         compileOnly(axiomJar)

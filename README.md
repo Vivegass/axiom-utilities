@@ -69,11 +69,11 @@ The **Select Block** dialog (opened from any block list — Painter, Gradient Pa
 |---|---|
 | Minecraft | 1.20.1, 1.21.1, 1.21.4, 1.21.8, 1.21.11, 26.1, 26.2 and 26.3 (one jar per version) |
 | Loader | Fabric Loader 0.16+ |
-| Axiom | 6.1.x (built and tested against 6.1.5) |
+| Axiom | 6.1.x – 6.2.x (built and tested against 6.1.5 and 6.2.0) |
 | Java | 17 for 1.20.1 · 21 for 1.21.x · 25 for 26.x |
 | Side | client only |
 
-Axiom Utilities hooks into Axiom's internals, so it is pinned to Axiom 6.1.x. If a newer Axiom breaks it, the game still starts — the affected feature just stops showing up — until an update is released.
+Axiom Utilities hooks into Axiom's internals, so it is pinned to Axiom 6.1.x – 6.2.x. If a newer Axiom breaks it, the game still starts — the affected feature just stops showing up — until an update is released.
 
 ## Installation
 
@@ -86,7 +86,7 @@ Settings are stored in `config/axiom-utilities/` (`placement.json` and `presets/
 
 The mod builds for eight Minecraft versions (`1.20.1`, `1.21.1`, `1.21.4`, `1.21.8`, `1.21.11`, `26.1`, `26.2`, `26.3`) from a single code base with a multi-version Gradle + Stonecutter setup. Common code is written in a Java 17+ compatible syntax — the lowest runtime in the matrix; version-specific differences are handled by Stonecutter.
 
-1. Put the `Axiom-6.1.x-for-MC<version>.jar` files into `libs/` (Axiom is not redistributable, so they are not in this repository).
+1. Put the `Axiom-6.1.x-for-MC<version>.jar` / `Axiom-6.2.x-for-MC<version>.jar` files into `libs/` (Axiom is not redistributable, so they are not in this repository). If several Axiom versions are present, the build picks the newest one.
 2. Run `./build.sh` (Git Bash on Windows works) — it builds the whole version matrix. Set `JAVA_HOME`, `PRISM` or `AXIOM` if your paths differ.
 3. Jars are written per version: `versions/<mc>/build/libs/axiom-utilities-<version>+mc<mc>.jar`.
 
